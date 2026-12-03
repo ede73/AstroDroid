@@ -3,6 +3,11 @@
     xmlns:tools="http://schemas.android.com/tools"
     tools:context="com.ede.astrodroid.MainActivity">
     <item
+        android:id="@+id/action_horizon"
+        android:orderInCategory="90"
+        android:title="Horizon profile"
+        app:showAsAction="ifRoom" />
+    <item
         android:id="@+id/action_settings"
         android:orderInCategory="100"
         android:title="@string/action_settings"

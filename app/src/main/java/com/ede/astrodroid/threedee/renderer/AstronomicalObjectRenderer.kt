@@ -10,6 +10,7 @@ import com.ede.astrodroid.coordinates.Topocentric
 import com.ede.astrodroid.location.Latitude
 import com.ede.astrodroid.location.Longitude
 import com.ede.astrodroid.objects.*
+import com.ede.astrodroid.horizon.HorizonProfile
 import com.ede.astrodroid.threedee.StarObject
 import com.ede.astrodroid.threedee.SolarSystemSpriteObject
 import com.ede.astrodroid.threedee.SolarSystemSpritePoint
@@ -28,6 +29,7 @@ class AstronomicalObjectRenderer(
     private val getObserverLocation: () -> Pair<Double, Double>?,
     private val getVerticalFieldOfView: () -> Float,
     private val getDisplayOptions: () -> SkyDisplayOptions,
+    private val getHorizonProfile: () -> HorizonProfile,
     private val onLabelsChanged: (List<SkyLabel>) -> Unit,
     private val onFrameRendered: (FloatArray) -> Unit,
 ) : GLSurfaceView.Renderer {
@@ -45,6 +47,7 @@ class AstronomicalObjectRenderer(
     private var lastSkyBuildMs = 0L
     private var lastLabelUpdateMs = 0L
     private var lastDisplayOptions: SkyDisplayOptions? = null
+    private var lastHorizonProfile: HorizonProfile? = null
 
     private data class LabelTarget(
         val name: String,
@@ -62,8 +65,9 @@ class AstronomicalObjectRenderer(
     private fun updateStarField(force: Boolean = false) {
         val now = SystemClock.elapsedRealtime()
         val displayOptions = getDisplayOptions()
+        val horizon = getHorizonProfile()
         if (!force && now - lastLocationCheckMs < 1000L &&
-            displayOptions == lastDisplayOptions) return
+            displayOptions == lastDisplayOptions && horizon == lastHorizonProfile) return
         lastLocationCheckMs = now
 
         // Use Mountain View until Android provides a location fix.
@@ -72,7 +76,7 @@ class AstronomicalObjectRenderer(
         if (!force && now - lastSkyBuildMs < 60_000L &&
             kotlin.math.abs(latitude - lastLatitude) < 0.002 &&
             kotlin.math.abs(longitude - lastLongitude) < 0.002 &&
-            displayOptions == lastDisplayOptions) return
+            displayOptions == lastDisplayOptions && horizon == lastHorizonProfile) return
         lastLatitude = latitude
         lastLongitude = longitude
         lastSkyBuildMs = now
@@ -87,7 +91,13 @@ class AstronomicalObjectRenderer(
         val time = LocalDateTime.ofInstant(instant, ZoneOffset.UTC)
         val observed = topocentric.mapValues { JNow(it.value, time) }
 
-        val starObjects = observed.values.mapNotNull { observedObject ->
+        val visible = observed.values.filter { observedObject ->
+            val azimuth = Math.toDegrees(observedObject.az.value).toFloat()
+            val altitude = Math.toDegrees(observedObject.alt.value).toFloat()
+            altitude >= horizon.altitudeAt(azimuth)
+        }
+
+        val starObjects = visible.mapNotNull { observedObject ->
             val star = observedObject.getAstronomicalObject()
             if (star.kind != AstronomicalObjectKind.STAR) return@mapNotNull null
             if (star.magnitude > displayOptions.magnitudeLimit) return@mapNotNull null
@@ -100,7 +110,7 @@ class AstronomicalObjectRenderer(
             )
         } else null
 
-        val deepSkyObjects = observed.values.mapNotNull { observedObject ->
+        val deepSkyObjects = visible.mapNotNull { observedObject ->
             val deepSkyObject = observedObject.getAstronomicalObject()
             if (deepSkyObject.kind !in setOf(
                     AstronomicalObjectKind.GALAXY,
@@ -133,7 +143,7 @@ class AstronomicalObjectRenderer(
             }
         } else emptyList()
 
-        labelTargets = observed.values.mapNotNull { observedObject ->
+        labelTargets = visible.mapNotNull { observedObject ->
             val astroObject = observedObject.getAstronomicalObject()
             val priority = when (astroObject.kind) {
                 AstronomicalObjectKind.SOLAR_SYSTEM -> 3
@@ -152,7 +162,7 @@ class AstronomicalObjectRenderer(
             )
         }
 
-        val allSolarSprites = observed.values.mapNotNull { observedObject ->
+        val allSolarSprites = visible.mapNotNull { observedObject ->
             val body = observedObject.getAstronomicalObject()
             if (body.kind != AstronomicalObjectKind.SOLAR_SYSTEM) return@mapNotNull null
             val visual = body.visual ?: return@mapNotNull null
@@ -168,6 +178,7 @@ class AstronomicalObjectRenderer(
         }
         mSolarSystem.update(solarSprites)
         lastDisplayOptions = displayOptions
+        lastHorizonProfile = horizon
     }
 
     override fun onDrawFrame(gl: GL10) {

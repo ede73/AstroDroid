@@ -14,6 +14,9 @@
         <action
             android:id="@+id/action_FirstFragment_to_SecondFragment"
             app:destination="@id/SecondFragment" />
+        <action
+            android:id="@+id/action_FirstFragment_to_HorizonEditorFragment"
+            app:destination="@id/HorizonEditorFragment" />
     </fragment>
     <fragment
         android:id="@+id/SecondFragment"
@@ -25,4 +28,21 @@
             android:id="@+id/action_SecondFragment_to_FirstFragment"
             app:destination="@id/FirstFragment" />
     </fragment>
+    <fragment
+        android:id="@+id/HorizonEditorFragment"
+        android:name="com.ede.astrodroid.ui.HorizonEditorFragment"
+        android:label="Horizon profile"
+        tools:layout="@layout/fragment_horizon_editor">
+        <action
+            android:id="@+id/action_HorizonEditorFragment_to_FirstFragment"
+            app:destination="@id/FirstFragment" />
+        <action
+            android:id="@+id/action_HorizonEditorFragment_to_HorizonCaptureFragment"
+            app:destination="@id/HorizonCaptureFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/HorizonCaptureFragment"
+        android:name="com.ede.astrodroid.ui.HorizonCaptureFragment"
+        android:label="Capture horizon"
+        tools:layout="@layout/fragment_horizon_capture" />
 </navigation>
