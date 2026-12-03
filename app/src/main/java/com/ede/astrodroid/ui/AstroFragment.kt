@@ -21,6 +21,7 @@ import com.ede.astrodroid.R
 import com.ede.astrodroid.databinding.FragmentAstroBinding
 import com.ede.astrodroid.location.ObserverLocation
 import com.ede.astrodroid.objects.SkyDisplayOptions
+import com.ede.astrodroid.objects.SkyDisplayOptionsStore
 import com.ede.astrodroid.sensors.NewSensorListener
 import com.ede.astrodroid.threedee.renderer.AstronomicalObjectRenderer
 
@@ -42,6 +43,7 @@ class AstroFragment : Fragment() {
     private lateinit var skyRenderer: AstronomicalObjectRenderer
     @Volatile private var verticalFieldOfView = 90f
     @Volatile private var displayOptions = SkyDisplayOptions()
+    private lateinit var displayOptionsStore: SkyDisplayOptionsStore
     @Volatile private var deviceToWorld = floatArrayOf(
         1f, 0f, 0f,
         0f, 1f, 0f,
@@ -67,6 +69,8 @@ class AstroFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        displayOptionsStore = SkyDisplayOptionsStore(requireContext())
+        displayOptions = displayOptionsStore.load()
 
         binding.glStarView.setEGLContextClientVersion(3) // TODO: 3?
 
@@ -136,40 +140,52 @@ class AstroFragment : Fragment() {
 
     private fun installDisplayControls() {
         binding.checkStars.setOnCheckedChangeListener { _, checked ->
-            displayOptions = displayOptions.copy(showStars = checked)
-            requestLatestFrame()
+            updateDisplayOptions(displayOptions.copy(showStars = checked))
         }
         binding.checkPlanets.setOnCheckedChangeListener { _, checked ->
-            displayOptions = displayOptions.copy(showPlanets = checked)
-            requestLatestFrame()
+            updateDisplayOptions(displayOptions.copy(showPlanets = checked))
         }
         binding.checkGalaxies.setOnCheckedChangeListener { _, checked ->
-            displayOptions = displayOptions.copy(showGalaxies = checked)
-            requestLatestFrame()
+            updateDisplayOptions(displayOptions.copy(showGalaxies = checked))
         }
         binding.checkNames.setOnCheckedChangeListener { _, checked ->
-            displayOptions = displayOptions.copy(showNames = checked)
-            requestLatestFrame()
+            updateDisplayOptions(displayOptions.copy(showNames = checked))
             if (!checked) binding.skyLabelOverlay.setSkyLabels(emptyList())
         }
         binding.seekMagnitude.max = 120
-        binding.seekMagnitude.progress = 120
+        binding.seekMagnitude.progress = ((displayOptions.magnitudeLimit + 2f) * 10f)
+            .toInt().coerceIn(0, 120)
         binding.seekMagnitude.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
                 val limit = -2f + progress / 10f
-                displayOptions = displayOptions.copy(magnitudeLimit = limit)
-                binding.textMagnitudeLimit.text = if (limit >= 10f) {
-                    "Magnitude: all"
-                } else {
-                    String.format("Magnitude ≤ %.1f", limit)
+                if (fromUser) {
+                    updateDisplayOptions(displayOptions.copy(magnitudeLimit = limit))
                 }
-                binding.glStarView.requestRender()
+                updateMagnitudeLabel(limit)
             }
 
             override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
             override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
         })
-        binding.textMagnitudeLimit.text = "Magnitude: all"
+        updateMagnitudeLabel(displayOptions.magnitudeLimit)
+        binding.checkStars.isChecked = displayOptions.showStars
+        binding.checkPlanets.isChecked = displayOptions.showPlanets
+        binding.checkGalaxies.isChecked = displayOptions.showGalaxies
+        binding.checkNames.isChecked = displayOptions.showNames
+    }
+
+    private fun updateDisplayOptions(options: SkyDisplayOptions) {
+        displayOptions = options
+        displayOptionsStore.save(options)
+        requestLatestFrame()
+    }
+
+    private fun updateMagnitudeLabel(limit: Float) {
+        binding.textMagnitudeLimit.text = if (limit >= 10f) {
+            "Magnitude: all"
+        } else {
+            String.format("Magnitude ≤ %.1f", limit)
+        }
     }
 
     private fun installSkyGestures() {
