@@ -48,7 +48,7 @@
                 android:layout_weight="1"
                 android:textColor="#FFFFFFFF"
                 android:textSize="14sp"
-                tools:text="Field of view 90° · pinch to zoom" />
+                tools:text="Point phone back at sky · 90° view · tap object · pinch to zoom · swipe up/down to hide/show panel" />
 
             <Button
                 android:id="@+id/button_toggle_stats"

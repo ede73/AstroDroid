@@ -227,7 +227,7 @@ class AstroFragment : Fragment() {
     // Calculate and update the current view in form of x * y degrees
     private fun updateViewAngle() {
         binding.textViewAngularView.text = String.format(
-            "Field of view %.0f° · tap an object · pinch to zoom",
+            "Point phone back at sky · %.0f° view · tap object · pinch to zoom · swipe up/down to hide/show panel",
             verticalFieldOfView
         )
     }
