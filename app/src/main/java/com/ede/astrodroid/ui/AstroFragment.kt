@@ -1,6 +1,8 @@
 package com.ede.astrodroid.ui
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import java.util.concurrent.atomic.AtomicBoolean
 import android.hardware.GeomagneticField
@@ -13,6 +15,7 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import com.ede.astrodroid.MainActivity
 import com.ede.astrodroid.databinding.FragmentAstroBinding
+import com.ede.astrodroid.location.ObserverLocation
 import com.ede.astrodroid.objects.SkyDisplayOptions
 import com.ede.astrodroid.sensors.NewSensorListener
 import com.ede.astrodroid.threedee.renderer.AstronomicalObjectRenderer
@@ -41,6 +44,14 @@ class AstroFragment : Fragment() {
     )
     private var lastStatsUpdateMs = 0L
     private val framePendingOrRendering = AtomicBoolean(false)
+    private val statusHandler = Handler(Looper.getMainLooper())
+    private var orientationStatus = "Checking orientation sensors…"
+    private val statusRefresh = object : Runnable {
+        override fun run() {
+            updateStatus()
+            statusHandler.postDelayed(this, 10_000L)
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -71,7 +82,13 @@ class AstroFragment : Fragment() {
             onFrameRendered = { orientation -> onFrameRendered(orientation) }
         ))
         binding.glStarView.renderMode = android.opengl.GLSurfaceView.RENDERMODE_WHEN_DIRTY
-        sensors = NewSensorListener(requireContext()) { matrix, azimuth, pitch, roll ->
+        sensors = NewSensorListener(
+            requireContext(),
+            onStatusChanged = { status ->
+                orientationStatus = status
+                activity?.runOnUiThread { updateStatus() }
+            }
+        ) { matrix, azimuth, pitch, roll ->
             val corrected = rotateMagneticNorthToTrueNorth(matrix)
             deviceToWorld = corrected
             val now = SystemClock.elapsedRealtime()
@@ -86,6 +103,8 @@ class AstroFragment : Fragment() {
         installDisplayControls()
         installSkyGestures()
         updateViewAngle()
+        updateStatus()
+        statusHandler.post(statusRefresh)
     }
 
     private fun installDisplayControls() {
@@ -179,6 +198,13 @@ class AstroFragment : Fragment() {
         binding.tvPhoneRoll.text = String.format("Roll: %f", roll)
     }
 
+    private fun updateStatus() {
+        val locationStatus = (activity as? MainActivity)?.observerLocationStatus()
+            ?: "Observer location unavailable · using Mountain View. Allow location access to use your sky."
+        binding.textLocationStatus.text = locationStatus
+        binding.textOrientationStatus.text = orientationStatus
+    }
+
     private fun requestLatestFrame() {
         if (framePendingOrRendering.compareAndSet(false, true)) {
             binding.glStarView.requestRender()
@@ -195,9 +221,8 @@ class AstroFragment : Fragment() {
     }
 
     private fun rotateMagneticNorthToTrueNorth(matrix: FloatArray): FloatArray {
-        val (latitude, longitude) =
-            (activity as? MainActivity)?.currentObserverLocation()
-                ?: (37.405 to -122.108)
+        val (latitude, longitude) = (activity as? MainActivity)?.currentObserverLocation()
+            ?: (ObserverLocation.FALLBACK_LATITUDE to ObserverLocation.FALLBACK_LONGITUDE)
         val declination = Math.toRadians(
             GeomagneticField(
                 latitude.toFloat(), longitude.toFloat(), 0f, System.currentTimeMillis()
@@ -217,6 +242,7 @@ class AstroFragment : Fragment() {
 
     override fun onDestroyView() {
         if (::sensors.isInitialized) sensors.stop(requireContext())
+        statusHandler.removeCallbacks(statusRefresh)
         super.onDestroyView()
         _binding = null
     }

@@ -9,6 +9,7 @@ import com.ede.astrodroid.coordinates.JNow
 import com.ede.astrodroid.coordinates.Topocentric
 import com.ede.astrodroid.location.Latitude
 import com.ede.astrodroid.location.Longitude
+import com.ede.astrodroid.location.ObserverLocation
 import com.ede.astrodroid.objects.*
 import com.ede.astrodroid.horizon.HorizonProfile
 import com.ede.astrodroid.threedee.StarObject
@@ -70,9 +71,8 @@ class AstronomicalObjectRenderer(
             displayOptions == lastDisplayOptions && horizon == lastHorizonProfile) return
         lastLocationCheckMs = now
 
-        // Use Mountain View until Android provides a location fix.
         val (latitude, longitude) = getObserverLocation()
-            ?: (37.405f.toDouble() to -122.108f.toDouble())
+            ?: (ObserverLocation.FALLBACK_LATITUDE to ObserverLocation.FALLBACK_LONGITUDE)
         if (!force && now - lastSkyBuildMs < 60_000L &&
             kotlin.math.abs(latitude - lastLatitude) < 0.002 &&
             kotlin.math.abs(longitude - lastLongitude) < 0.002 &&
