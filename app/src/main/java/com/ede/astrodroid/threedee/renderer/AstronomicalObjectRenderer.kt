@@ -21,6 +21,7 @@ import com.ede.astrodroid.threedee.skyViewMatrix
 import com.ede.astrodroid.ui.SkyLabel
 import java.time.LocalDateTime
 import java.time.ZoneOffset
+import java.util.Locale
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 
@@ -32,6 +33,7 @@ class AstronomicalObjectRenderer(
     private val getDisplayOptions: () -> SkyDisplayOptions,
     private val getHorizonProfile: () -> HorizonProfile,
     private val onLabelsChanged: (List<SkyLabel>) -> Unit,
+    private val onObjectSelected: (Selection?) -> Unit,
     private val onFrameRendered: (FloatArray) -> Unit,
 ) : GLSurfaceView.Renderer {
     private val mProjectionMatrix = FloatArray(16)
@@ -42,6 +44,7 @@ class AstronomicalObjectRenderer(
     private var mDeepSkyObjects: List<DeepSkySpriteObject> = emptyList()
     private lateinit var mSolarSystem: SolarSystemSpriteObject
     private var labelTargets: List<LabelTarget> = emptyList()
+    private var selectableTargets: List<SelectableTarget> = emptyList()
     private var lastLatitude = Double.NaN
     private var lastLongitude = Double.NaN
     private var lastLocationCheckMs = 0L
@@ -55,6 +58,24 @@ class AstronomicalObjectRenderer(
         val position: FloatArray,
         val magnitude: Float,
         val priority: Int,
+    )
+
+    data class Selection(
+        val name: String,
+        val kind: String,
+        val identifiers: String,
+        val magnitude: String,
+        val altitude: String,
+        val azimuth: String,
+        val rightAscension: String,
+        val declination: String,
+    )
+
+    private data class SelectableTarget(
+        val objectData: AstronomicalObject,
+        val position: FloatArray,
+        val altitudeDegrees: Double,
+        val azimuthDegrees: Double,
     )
 
     override fun onSurfaceCreated(gl: GL10, config: EGLConfig) {
@@ -90,11 +111,19 @@ class AstronomicalObjectRenderer(
         }
         val time = LocalDateTime.ofInstant(instant, ZoneOffset.UTC)
         val observed = topocentric.mapValues { JNow(it.value, time) }
-
         val visible = observed.values.filter { observedObject ->
             val azimuth = Math.toDegrees(observedObject.az.value).toFloat()
             val altitude = Math.toDegrees(observedObject.alt.value).toFloat()
             altitude >= horizon.altitudeAt(azimuth)
+        }
+        selectableTargets = visible.map { observedObject ->
+            val position = observedObject.getCartesianCoordinates()
+            SelectableTarget(
+                objectData = observedObject.getAstronomicalObject(),
+                position = position,
+                altitudeDegrees = Math.toDegrees(observedObject.alt.value),
+                azimuthDegrees = (Math.toDegrees(observedObject.az.value) + 360.0) % 360.0,
+            )
         }
 
         val starObjects = visible.mapNotNull { observedObject ->
@@ -229,6 +258,64 @@ class AstronomicalObjectRenderer(
             output += SkyLabel(target.name, x, y, target.priority)
         }
         return output
+    }
+
+    /** Hit test against the same projected catalog positions used to draw this frame. */
+    fun selectObjectAt(x: Float, y: Float, density: Float) {
+        val orientation = getDeviceToWorld()
+        val viewMatrix = skyViewMatrix(orientation)
+        val mvp = FloatArray(16)
+        Matrix.multiplyMM(mvp, 0, mProjectionMatrix, 0, viewMatrix, 0)
+        val options = getDisplayOptions()
+        val hitRadius = 28f * density
+        var best: SelectableTarget? = null
+        var bestDistanceSquared = hitRadius * hitRadius
+        for (target in selectableTargets) {
+            val kind = target.objectData.kind
+            val enabled = when (kind) {
+                AstronomicalObjectKind.STAR -> options.showStars
+                AstronomicalObjectKind.SOLAR_SYSTEM -> options.showPlanets
+                AstronomicalObjectKind.GALAXY,
+                AstronomicalObjectKind.STAR_CLUSTER,
+                AstronomicalObjectKind.NEBULA -> options.showGalaxies
+                else -> false
+            }
+            if (!enabled || target.objectData.magnitude > options.magnitudeLimit) continue
+            val clip = FloatArray(4)
+            Matrix.multiplyMV(
+                clip, 0, mvp, 0,
+                floatArrayOf(target.position[0], target.position[1], target.position[2], 1f), 0
+            )
+            if (clip[3] <= 0f || kotlin.math.abs(clip[0]) > clip[3] ||
+                kotlin.math.abs(clip[1]) > clip[3]) continue
+            val screenX = (clip[0] / clip[3] + 1f) * 0.5f * surfaceWidth
+            val screenY = (1f - clip[1] / clip[3]) * 0.5f * surfaceHeight
+            val dx = screenX - x
+            val dy = screenY - y
+            val distanceSquared = dx * dx + dy * dy
+            if (distanceSquared < bestDistanceSquared) {
+                bestDistanceSquared = distanceSquared
+                best = target
+            }
+        }
+        val selected = best
+        if (selected == null) {
+            onObjectSelected(null)
+            return
+        }
+        val objectData = selected.objectData
+        onObjectSelected(
+            Selection(
+                name = objectData.name.ifBlank { objectData.identifiers.firstOrNull() ?: "Uncatalogued object" },
+                kind = objectData.kind.name.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() },
+                identifiers = objectData.identifiers.joinToString(" · ").ifBlank { "—" },
+                magnitude = String.format(Locale.getDefault(), "%.1f", objectData.magnitude),
+                altitude = String.format(Locale.getDefault(), "%.1f°", selected.altitudeDegrees),
+                azimuth = String.format(Locale.getDefault(), "%.1f°", selected.azimuthDegrees),
+                rightAscension = objectData.location.rightAscension.toString(),
+                declination = objectData.location.declination.toString(),
+            )
+        )
     }
 
     override fun onSurfaceChanged(gl: GL10, width: Int, height: Int) {
