@@ -16,6 +16,7 @@ import com.ede.astrodroid.databinding.ActivityMainBinding
 import com.ede.astrodroid.location.LocationRequestor
 import com.ede.astrodroid.horizon.HorizonProfile
 import com.ede.astrodroid.horizon.HorizonProfiles
+import com.ede.astrodroid.location.ObserverLocation
 
 
 class MainActivity : AppCompatActivity() {
@@ -33,6 +34,36 @@ class MainActivity : AppCompatActivity() {
 
     fun currentObserverLocation(): Pair<Double, Double>? = location.currentLocation?.let {
         it.latitude to it.longitude
+    }
+
+    fun observerLocationStatus(): String {
+        val observer = location.currentLocation
+        if (observer == null) {
+            val fineGranted = androidx.core.content.ContextCompat.checkSelfPermission(
+                this, android.Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+            val coarseGranted = androidx.core.content.ContextCompat.checkSelfPermission(
+                this, android.Manifest.permission.ACCESS_COARSE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+            val reason = if (fineGranted || coarseGranted) {
+                "Waiting for a location fix. Turn on location and move outdoors."
+            } else {
+                "Allow location access to show your sky."
+            }
+            return "Using ${ObserverLocation.FALLBACK_NAME} fallback · $reason"
+        }
+
+        val ageMs = (System.currentTimeMillis() - observer.time).coerceAtLeast(0L)
+        if (ageMs >= ObserverLocation.STALE_AFTER_MS) {
+            return "Using stale location from ${formatLocationAge(ageMs)} · turn on location for an updated sky."
+        }
+        return "Observer location updated ${formatLocationAge(ageMs)} ago"
+    }
+
+    private fun formatLocationAge(ageMs: Long): String = when {
+        ageMs < 60_000L -> "less than a minute"
+        ageMs < 3_600_000L -> "${ageMs / 60_000L} min"
+        else -> "${ageMs / 3_600_000L} hr"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
