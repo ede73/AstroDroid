@@ -10,8 +10,12 @@ import android.view.ScaleGestureDetector
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.fragment.app.Fragment
+import androidx.core.os.bundleOf
+import androidx.navigation.fragment.findNavController
 import com.ede.astrodroid.MainActivity
+import com.ede.astrodroid.R
 import com.ede.astrodroid.databinding.FragmentAstroBinding
 import com.ede.astrodroid.objects.SkyDisplayOptions
 import com.ede.astrodroid.sensors.NewSensorListener
@@ -32,6 +36,7 @@ class AstroFragment : Fragment() {
     private var _binding: FragmentAstroBinding? = null
     private val binding get() = _binding!!
     private lateinit var sensors: NewSensorListener
+    private lateinit var skyRenderer: AstronomicalObjectRenderer
     @Volatile private var verticalFieldOfView = 90f
     @Volatile private var displayOptions = SkyDisplayOptions()
     @Volatile private var deviceToWorld = floatArrayOf(
@@ -60,7 +65,7 @@ class AstroFragment : Fragment() {
 
         // Set the Renderer for drawing on the GLSurfaceView
         val labelOverlay = binding.skyLabelOverlay
-        binding.glStarView.setRenderer(AstronomicalObjectRenderer(
+        skyRenderer = AstronomicalObjectRenderer(
             context = requireContext().applicationContext,
             getDeviceToWorld = { deviceToWorld },
             getObserverLocation = { (activity as? MainActivity)?.currentObserverLocation() },
@@ -68,8 +73,30 @@ class AstroFragment : Fragment() {
             getDisplayOptions = { displayOptions },
             getHorizonProfile = { (activity as? MainActivity)?.activeHorizonProfile() ?: com.ede.astrodroid.horizon.HorizonProfile.flat() },
             onLabelsChanged = { labels -> labelOverlay.setSkyLabels(labels) },
+            onObjectSelected = { selection ->
+                requireActivity().runOnUiThread {
+                    if (selection == null) {
+                        Toast.makeText(requireContext(), "No visible object here. Try tapping a bright point or zooming in.", Toast.LENGTH_SHORT).show()
+                    } else {
+                        findNavController().navigate(
+                            R.id.action_FirstFragment_to_SecondFragment,
+                            bundleOf(
+                                "name" to selection.name,
+                                "kind" to selection.kind,
+                                "identifiers" to selection.identifiers,
+                                "magnitude" to selection.magnitude,
+                                "altitude" to selection.altitude,
+                                "azimuth" to selection.azimuth,
+                                "rightAscension" to selection.rightAscension,
+                                "declination" to selection.declination,
+                            )
+                        )
+                    }
+                }
+            },
             onFrameRendered = { orientation -> onFrameRendered(orientation) }
-        ))
+        )
+        binding.glStarView.setRenderer(skyRenderer)
         binding.glStarView.renderMode = android.opengl.GLSurfaceView.RENDERMODE_WHEN_DIRTY
         sensors = NewSensorListener(requireContext()) { matrix, azimuth, pitch, roll ->
             val corrected = rotateMagneticNorthToTrueNorth(matrix)
@@ -144,6 +171,17 @@ class AstroFragment : Fragment() {
             object : GestureDetector.SimpleOnGestureListener() {
                 override fun onDown(event: MotionEvent): Boolean = true
 
+                override fun onSingleTapConfirmed(event: MotionEvent): Boolean {
+                    if (!scaleDetector.isInProgress) {
+                        val tapX = event.x
+                        val tapY = event.y
+                        binding.glStarView.queueEvent {
+                            skyRenderer.selectObjectAt(tapX, tapY, resources.displayMetrics.density)
+                        }
+                    }
+                    return true
+                }
+
                 override fun onFling(
                     start: MotionEvent?, end: MotionEvent, velocityX: Float, velocityY: Float
                 ): Boolean {
@@ -168,7 +206,7 @@ class AstroFragment : Fragment() {
     // Calculate and update the current view in form of x * y degrees
     private fun updateViewAngle() {
         binding.textViewAngularView.text = String.format(
-            "Field of view %.0f° · pinch to zoom · swipe up to hide stats",
+            "Field of view %.0f° · tap an object · pinch to zoom · swipe up to hide stats",
             verticalFieldOfView
         )
     }

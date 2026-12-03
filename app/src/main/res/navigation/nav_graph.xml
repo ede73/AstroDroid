@@ -8,7 +8,7 @@
     <fragment
         android:id="@+id/FirstFragment"
         android:name="com.ede.astrodroid.ui.AstroFragment"
-        android:label="@string/first_fragment_label"
+        android:label="@string/sky_fragment_label"
         tools:layout="@layout/fragment_astro">
 
         <action
@@ -21,8 +21,17 @@
     <fragment
         android:id="@+id/SecondFragment"
         android:name="com.ede.astrodroid.ui.ObjectDetailFragment"
-        android:label="@string/second_fragment_label"
+        android:label="@string/object_detail_fragment_label"
         tools:layout="@layout/fragment_object_detail">
+
+        <argument android:name="name" app:argType="string" android:defaultValue="Sky object" />
+        <argument android:name="kind" app:argType="string" android:defaultValue="Celestial object" />
+        <argument android:name="identifiers" app:argType="string" android:defaultValue="—" />
+        <argument android:name="magnitude" app:argType="string" android:defaultValue="—" />
+        <argument android:name="altitude" app:argType="string" android:defaultValue="—" />
+        <argument android:name="azimuth" app:argType="string" android:defaultValue="—" />
+        <argument android:name="rightAscension" app:argType="string" android:defaultValue="—" />
+        <argument android:name="declination" app:argType="string" android:defaultValue="—" />
 
         <action
             android:id="@+id/action_SecondFragment_to_FirstFragment"

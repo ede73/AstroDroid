@@ -6,11 +6,10 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
-import com.ede.astrodroid.R
 import com.ede.astrodroid.databinding.FragmentObjectDetailBinding
 
 /**
- * A simple [Fragment] subclass as the second destination in the navigation.
+ * Catalog identity and current observing information for a selected sky object.
  */
 class ObjectDetailFragment : Fragment() {
 
@@ -31,8 +30,32 @@ class ObjectDetailFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.buttonSecond.setOnClickListener {
-            findNavController().navigate(R.id.action_SecondFragment_to_FirstFragment)
+        val args = requireArguments()
+        binding.textObjectKind.text = args.getString("kind", "Celestial object")
+        binding.textObjectName.text = args.getString("name", "Sky object")
+        binding.textObjectIdentifiers.text = args.getString("identifiers", "—")
+        binding.textAltitudeAzimuth.text = String.format(
+            "Altitude %s   ·   Azimuth %s",
+            args.getString("altitude", "—"),
+            args.getString("azimuth", "—"),
+        )
+        val magnitude = args.getString("magnitude", "—")
+        binding.textMagnitude.text = "Visual magnitude $magnitude · ${magnitudeDescription(magnitude)}"
+        binding.textEquatorialCoordinates.text = String.format(
+            "Right ascension  %s\nDeclination  %s",
+            args.getString("rightAscension", "—"),
+            args.getString("declination", "—"),
+        )
+        binding.buttonBackToSky.setOnClickListener { findNavController().navigateUp() }
+    }
+
+    private fun magnitudeDescription(value: String): String {
+        val magnitude = value.toFloatOrNull() ?: return "brightness unavailable"
+        return when {
+            magnitude <= 0f -> "very bright"
+            magnitude <= 2f -> "bright"
+            magnitude <= 5f -> "visible in a dark sky"
+            else -> "faint"
         }
     }
 
