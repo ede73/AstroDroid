@@ -66,6 +66,7 @@ class AstroFragment : Fragment() {
             getObserverLocation = { (activity as? MainActivity)?.currentObserverLocation() },
             getVerticalFieldOfView = { verticalFieldOfView },
             getDisplayOptions = { displayOptions },
+            getHorizonProfile = { (activity as? MainActivity)?.activeHorizonProfile() ?: com.ede.astrodroid.horizon.HorizonProfile.flat() },
             onLabelsChanged = { labels -> labelOverlay.setSkyLabels(labels) },
             onFrameRendered = { orientation -> onFrameRendered(orientation) }
         ))
@@ -218,5 +219,10 @@ class AstroFragment : Fragment() {
         if (::sensors.isInitialized) sensors.stop(requireContext())
         super.onDestroyView()
         _binding = null
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (_binding != null) requestLatestFrame()
     }
 }

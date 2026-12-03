@@ -25,10 +25,11 @@ class NewSensorListener(
 
 
     override fun onSensorChanged(event: SensorEvent?) {
-        if (event?.accuracy == SensorManager.SENSOR_STATUS_UNRELIABLE) {
-            return
-        }
         if (event?.sensor?.type == Sensor.TYPE_ROTATION_VECTOR) {
+            // Keep using the fused attitude while the magnetometer is being calibrated.
+            // Android reports SENSOR_STATUS_UNRELIABLE during that period, but the event
+            // still contains a usable orientation estimate. Dropping every such event
+            // leaves clients stuck at NaN and prevents the user from starting a sweep.
             val rotationMatrix = FloatArray(9)
             SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
             val angles = FloatArray(3)

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="16dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Profiles are local to this phone. The selected horizon hides sky objects below buildings, trees, and hills."
+            android:textAppearance="?attr/textAppearanceBodyMedium" android:paddingBottom="8dp" />
+        <Spinner android:id="@+id/profile_spinner" android:layout_width="match_parent" android:layout_height="48dp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="360° stitched panorama · swipe left or right to pan. Drag a blue horizon point up or down to adjust that direction."
+            android:paddingTop="4dp" android:paddingBottom="4dp" />
+        <com.ede.astrodroid.ui.HorizonPanoramaView android:id="@+id/panorama_preview"
+            android:layout_width="match_parent" android:layout_height="180dp"
+            android:contentDescription="Stitched 360 degree panorama with adjustable obstruction horizon overlay" />
+        <com.ede.astrodroid.ui.HorizonPlotView android:id="@+id/horizon_plot"
+            android:layout_width="match_parent" android:layout_height="150dp" android:contentDescription="Horizon profile plot" />
+        <TextView android:id="@+id/capture_readout" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Phone direction is filtered against brief motion. Keep the camera crosshair on the skyline; review and adjust the resulting line."
+            android:paddingTop="8dp" android:paddingBottom="8dp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <Button android:id="@+id/add_current_point" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Add current point" />
+            <Button android:id="@+id/toggle_sweep" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Sensor-only sweep" />
+        </LinearLayout>
+        <Button android:id="@+id/camera_sweep" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Capture with camera" />
+        <Button android:id="@+id/verify_panorama" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Verify panorama in live camera" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Optional daytime estimate: choose a full 2:1 equirectangular panorama. Automatic edge finding is approximate; review and correct the plot and point list."
+            android:paddingTop="6dp" android:paddingBottom="4dp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <EditText android:id="@+id/panorama_start_azimuth" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:hint="Panorama left-edge bearing°" android:inputType="numberDecimal|numberSigned" android:text="0" />
+            <Button android:id="@+id/estimate_from_panorama" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Estimate from photo" />
+        </LinearLayout>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Or edit points directly (azimuth°, altitude°), one per line. Azimuth: 0° north, increasing east; altitude above level."
+            android:paddingTop="8dp" android:paddingBottom="4dp" />
+        <EditText android:id="@+id/profile_name" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="Profile name" android:singleLine="true" android:inputType="textCapSentences" />
+        <EditText android:id="@+id/points_text" android:layout_width="match_parent" android:layout_height="220dp"
+            android:gravity="top|start" android:fontFamily="monospace" android:inputType="textMultiLine|textNoSuggestions"
+            android:hint="0  0\n90  12\n180  5\n270  0" android:padding="8dp" />
+        <TextView android:id="@+id/azimuth_adjustment_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Rotate horizon clockwise: 0.0°" />
+        <SeekBar android:id="@+id/azimuth_adjustment" android:layout_width="match_parent" android:layout_height="40dp" android:max="600" android:progress="300" />
+        <TextView android:id="@+id/altitude_adjustment_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Raise/lower horizon: 0.0°" />
+        <SeekBar android:id="@+id/altitude_adjustment" android:layout_width="match_parent" android:layout_height="40dp" android:max="300" android:progress="150" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <Button android:id="@+id/new_profile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="New" />
+            <Button android:id="@+id/save_profile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Save &amp; use" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <Button android:id="@+id/import_profile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Import text" />
+            <Button android:id="@+id/export_profile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Export text" />
+        </LinearLayout>
+        <Button android:id="@+id/export_stellarium" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Export Stellarium landscape ZIP" />
+    </LinearLayout>
+</ScrollView>
