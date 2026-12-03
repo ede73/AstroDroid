@@ -173,6 +173,9 @@ class AstroFragment : Fragment() {
     }
 
     private fun installSkyGestures() {
+        binding.buttonToggleStats.setOnClickListener {
+            setStatsVisible(binding.debugFields.visibility != View.VISIBLE)
+        }
         val scaleDetector = ScaleGestureDetector(
             requireContext(),
             object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
@@ -209,8 +212,7 @@ class AstroFragment : Fragment() {
                     if (kotlin.math.abs(deltaY) < 80f || kotlin.math.abs(velocityY) < 100f) {
                         return false
                     }
-                    binding.debugTexts.visibility =
-                        if (deltaY < 0f) View.GONE else View.VISIBLE
+                    setStatsVisible(deltaY >= 0f)
                     return true
                 }
             }
@@ -225,9 +227,14 @@ class AstroFragment : Fragment() {
     // Calculate and update the current view in form of x * y degrees
     private fun updateViewAngle() {
         binding.textViewAngularView.text = String.format(
-            "Field of view %.0f° · tap an object · pinch to zoom · swipe up to hide stats",
+            "Field of view %.0f° · tap an object · pinch to zoom",
             verticalFieldOfView
         )
+    }
+
+    private fun setStatsVisible(visible: Boolean) {
+        binding.debugFields.visibility = if (visible) View.VISIBLE else View.GONE
+        binding.buttonToggleStats.text = if (visible) "Hide stats" else "Show stats"
     }
 
     private fun updateOrientation(heading: Float, pitch: Float, roll: Float) {
