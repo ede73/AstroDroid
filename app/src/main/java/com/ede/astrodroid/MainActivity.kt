@@ -1,6 +1,8 @@
 package com.ede.astrodroid
 
 import android.content.pm.PackageManager
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
@@ -24,6 +26,7 @@ class MainActivity : AppCompatActivity() {
     private companion object {
         const val USAGE_GUIDE_PREFERENCES = "usage_guide"
         const val FIRST_RUN_GUIDE_SHOWN = "first_run_guide_shown"
+        const val PRIVACY_POLICY_URL = "https://github.com/ede73/AstroDroid/blob/main/docs/play-store/privacy-policy.md"
     }
 
     private lateinit var appBarConfiguration: AppBarConfiguration
@@ -126,6 +129,10 @@ class MainActivity : AppCompatActivity() {
                     .setMessage(R.string.catalog_credits)
                     .setPositiveButton(android.R.string.ok, null)
                     .show()
+                true
+            }
+            R.id.action_privacy_policy -> {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL)))
                 true
             }
             R.id.action_usage_guide -> {
