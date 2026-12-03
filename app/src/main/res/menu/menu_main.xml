@@ -8,6 +8,11 @@
         android:title="Horizon profile"
         app:showAsAction="ifRoom" />
     <item
+        android:id="@+id/action_usage_guide"
+        android:orderInCategory="95"
+        android:title="@string/action_usage_guide"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_settings"
         android:orderInCategory="100"
         android:title="@string/action_settings"

@@ -21,6 +21,11 @@ import com.ede.astrodroid.location.ObserverLocation
 
 class MainActivity : AppCompatActivity() {
 
+    private companion object {
+        const val USAGE_GUIDE_PREFERENCES = "usage_guide"
+        const val FIRST_RUN_GUIDE_SHOWN = "first_run_guide_shown"
+    }
+
     private lateinit var appBarConfiguration: AppBarConfiguration
     private lateinit var binding: ActivityMainBinding
     private val location: LocationRequestor = LocationRequestor()
@@ -95,7 +100,7 @@ class MainActivity : AppCompatActivity() {
             findNavController(R.id.nav_host_fragment_content_main).navigate(R.id.action_FirstFragment_to_HorizonEditorFragment)
         }
 
-        location.getLocation(this)
+        showFirstRunGuideOrRequestLocation()
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -123,12 +128,39 @@ class MainActivity : AppCompatActivity() {
                     .show()
                 true
             }
+            R.id.action_usage_guide -> {
+                showUsageGuide()
+                true
+            }
             R.id.action_horizon -> {
                 findNavController(R.id.nav_host_fragment_content_main).navigate(R.id.action_FirstFragment_to_HorizonEditorFragment)
                 true
             }
             else -> super.onOptionsItemSelected(item)
         }
+    }
+
+    private fun showFirstRunGuideOrRequestLocation() {
+        val preferences = getSharedPreferences(USAGE_GUIDE_PREFERENCES, MODE_PRIVATE)
+        if (preferences.getBoolean(FIRST_RUN_GUIDE_SHOWN, false)) {
+            location.getLocation(this)
+            return
+        }
+
+        showUsageGuide {
+            preferences.edit().putBoolean(FIRST_RUN_GUIDE_SHOWN, true).apply()
+            location.getLocation(this)
+        }
+    }
+
+    private fun showUsageGuide(onDismiss: (() -> Unit)? = null) {
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.usage_guide_title)
+            .setMessage(R.string.usage_guide_message)
+            .setPositiveButton(android.R.string.ok, null)
+            .create()
+        onDismiss?.let { callback -> dialog.setOnDismissListener { callback() } }
+        dialog.show()
     }
 
     override fun onSupportNavigateUp(): Boolean {

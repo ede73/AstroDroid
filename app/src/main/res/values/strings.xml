@@ -1,6 +1,9 @@
 <resources>
     <string name="app_name">Astro Droid</string>
     <string name="action_settings">About &amp; data credits</string>
+    <string name="action_usage_guide">How to use</string>
+    <string name="usage_guide_title">Getting started</string>
+    <string name="usage_guide_message">Aim the back of your phone at the part of the sky you want to explore, then move it slowly with the screen facing you.\n\nLocation: allow approximate or precise access when asked. Without permission or a location fix, AstroDroid uses Mountain View, California. Turn on Location and grant permission in Android Settings for your area.\n\nControls: pinch the sky to zoom (120°–15°). Use the Stars, Planets, Galaxies, Names, and magnitude controls in the top panel. Swipe up on the sky to hide the panel; swipe down to show it.\n\nCompass: there is no in-app calibration. If heading drifts, use your phone’s compass calibration procedure (often a figure eight). Catalog credits are under About &amp; data credits.</string>
     <string name="catalog_credits_title">Sky catalog data</string>
     <string name="catalog_credits">The bundled sky catalog includes data adapted by filtering and converting coordinates from:\n\nHYG Database v4.1 by David Nash (Astronexus), compiled from Hipparcos, Yale Bright Star Catalog, and Gliese catalogs.\nhttps://github.com/astronexus/HYG-Database\n\nOpenNGC by Mattia Verga, built from NED, HyperLEDA, SIMBAD, HEASARC, and other documented sources.\nhttps://github.com/mattiaverga/OpenNGC\n\nThe adapted catalog data in sky_catalog.json is licensed under Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).\nhttps://creativecommons.org/licenses/by-sa/4.0/\n\nThis license notice covers catalog data only; AstroDroid source-code licensing is separate.</string>
     <!-- Strings used for fragments for navigation -->
