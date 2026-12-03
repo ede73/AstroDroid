@@ -111,21 +111,19 @@ class AstronomicalObjectRenderer(
         }
         val time = LocalDateTime.ofInstant(instant, ZoneOffset.UTC)
         val observed = topocentric.mapValues { JNow(it.value, time) }
-        selectableTargets = observed.values.map { observedObject ->
-            val horizontal = observedObject
-            val position = horizontal.getCartesianCoordinates()
-            SelectableTarget(
-                objectData = observedObject.getAstronomicalObject(),
-                position = position,
-                altitudeDegrees = Math.toDegrees(horizontal.alt.value),
-                azimuthDegrees = (Math.toDegrees(horizontal.az.value) + 360.0) % 360.0,
-            )
-        }
-
         val visible = observed.values.filter { observedObject ->
             val azimuth = Math.toDegrees(observedObject.az.value).toFloat()
             val altitude = Math.toDegrees(observedObject.alt.value).toFloat()
             altitude >= horizon.altitudeAt(azimuth)
+        }
+        selectableTargets = visible.map { observedObject ->
+            val position = observedObject.getCartesianCoordinates()
+            SelectableTarget(
+                objectData = observedObject.getAstronomicalObject(),
+                position = position,
+                altitudeDegrees = Math.toDegrees(observedObject.alt.value),
+                azimuthDegrees = (Math.toDegrees(observedObject.az.value) + 360.0) % 360.0,
+            )
         }
 
         val starObjects = visible.mapNotNull { observedObject ->
