@@ -10,16 +10,35 @@ android {
         applicationId = "com.ede.astrodroid"
         minSdk = 30
         targetSdk = 36
-        versionCode = 1
+        versionCode = project.findProperty('releaseVersionCode')?.toString()?.toInteger() ?: 1
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    def uploadKeyFile = System.getenv('ASTRODROID_UPLOAD_KEYSTORE')
+    def uploadStorePassword = System.getenv('ASTRODROID_UPLOAD_STORE_PASSWORD')
+    def uploadKeyAlias = System.getenv('ASTRODROID_UPLOAD_KEY_ALIAS')
+    def uploadKeyPassword = System.getenv('ASTRODROID_UPLOAD_KEY_PASSWORD')
+    if ([uploadKeyFile, uploadStorePassword, uploadKeyAlias, uploadKeyPassword].every { it }) {
+        signingConfigs {
+            astroDroidUpload {
+                storeFile file(uploadKeyFile)
+                storeType 'PKCS12'
+                storePassword uploadStorePassword
+                keyAlias uploadKeyAlias
+                keyPassword uploadKeyPassword
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled = false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (signingConfigs.findByName('astroDroidUpload')) {
+                signingConfig signingConfigs.astroDroidUpload
+            }
         }
     }
     compileOptions {
