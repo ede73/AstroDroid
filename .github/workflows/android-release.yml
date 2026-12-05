@@ -140,7 +140,7 @@ jobs:
           [[ "$(jq -r '.event' <<<"$run_json")" == "workflow_dispatch" ]]
           [[ "$(jq -r '.status' <<<"$run_json")" == "completed" ]]
           [[ "$(jq -r '.conclusion' <<<"$run_json")" == "success" ]]
-          [[ "$(jq -r '.run_id' <<<"$run_json")" == "$ARTIFACT_RUN_ID" ]]
+          [[ "$(jq -r '.id' <<<"$run_json")" == "$ARTIFACT_RUN_ID" ]]
 
       - name: Verify selected AAB and provenance
         if: ${{ inputs.operation == 'publish_artifact_internal' }}
