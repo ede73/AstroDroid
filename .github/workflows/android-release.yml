@@ -10,12 +10,13 @@ on:
         options:
           - build_verify
           - publish_artifact_internal
+          - build_and_publish_internal
       source_ref:
         description: Exact app source ref to build; choose a pushed ref containing the intended release code
         type: string
         required: false
       release_version_code:
-        description: Positive, unused Play version code (required for build_verify)
+        description: Positive, unused Play version code (required for build_verify and build_and_publish_internal)
         type: string
         required: false
       artifact_run_id:
@@ -46,38 +47,36 @@ jobs:
           ARTIFACT_RUN_ID: ${{ inputs.artifact_run_id }}
         run: |
           set -euo pipefail
-          if [[ "$OPERATION" == "build_verify" ]]; then
+          if [[ "$OPERATION" == "build_verify" || "$OPERATION" == "build_and_publish_internal" ]]; then
             [[ "$VERSION_CODE" =~ ^[1-9][0-9]{0,8}$ ]] || { echo "Enter a positive version code." >&2; exit 1; }
+            [[ -n "$SOURCE_REF" ]] || { echo "Select an app source ref." >&2; exit 1; }
           fi
           if [[ "$OPERATION" == "publish_artifact_internal" ]]; then
             [[ "$ARTIFACT_RUN_ID" =~ ^[0-9]+$ ]] || { echo "Enter the run ID of a prior build artifact." >&2; exit 1; }
           fi
-          if [[ "$OPERATION" == "build_verify" ]]; then
-            [[ -n "$SOURCE_REF" ]] || { echo "Select an app source ref." >&2; exit 1; }
-          fi
 
       - name: Check out selected app source
-        if: ${{ inputs.operation == 'build_verify' }}
+        if: ${{ inputs.operation == 'build_verify' || inputs.operation == 'build_and_publish_internal' }}
         uses: actions/checkout@v4
         with:
           ref: ${{ inputs.source_ref }}
           persist-credentials: false
 
       - name: Set up Java
-        if: ${{ inputs.operation == 'build_verify' }}
+        if: ${{ inputs.operation == 'build_verify' || inputs.operation == 'build_and_publish_internal' }}
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Set up Android SDK
-        if: ${{ inputs.operation == 'build_verify' }}
+        if: ${{ inputs.operation == 'build_verify' || inputs.operation == 'build_and_publish_internal' }}
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
 
       - name: Build, sign, and verify AAB
-        if: ${{ inputs.operation == 'build_verify' }}
+        if: ${{ inputs.operation == 'build_verify' || inputs.operation == 'build_and_publish_internal' }}
         shell: bash
         env:
           UPLOAD_KEYSTORE_BASE64: ${{ secrets.ASTRODROID_UPLOAD_KEYSTORE_BASE64 }}
@@ -96,7 +95,7 @@ jobs:
           printf '%s' "$UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$signing_dir/upload-key.p12"
           chmod 600 "$signing_dir/upload-key.p12"
           export ASTRODROID_UPLOAD_KEYSTORE="$signing_dir/upload-key.p12"
-          ./gradlew :app:bundleRelease "-PreleaseVersionCode=$VERSION_CODE"
+          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:bundleRelease "-PreleaseVersionCode=$VERSION_CODE"
           mkdir -p release-bundle
           cp app/build/outputs/bundle/release/app-release.aab release-bundle/app-release.aab
           jarsigner -verify release-bundle/app-release.aab
@@ -164,7 +163,7 @@ jobs:
           [[ "$signer_fingerprint" == "745A6184BC9BB079FB460D7050667C4D050DD48975FDDD4AFD6F25651A7BBC71" ]]
 
       - name: Save the signed AAB and provenance
-        if: ${{ inputs.operation == 'build_verify' }}
+        if: ${{ inputs.operation == 'build_verify' || inputs.operation == 'build_and_publish_internal' }}
         uses: actions/upload-artifact@v4
         with:
           name: astrodroid-release
@@ -173,7 +172,7 @@ jobs:
           retention-days: 90
 
       - name: Publish to Internal testing
-        if: ${{ inputs.operation == 'publish_artifact_internal' }}
+        if: ${{ inputs.operation == 'publish_artifact_internal' || inputs.operation == 'build_and_publish_internal' }}
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.ASTRODROID_PLAY_SERVICE_ACCOUNT_JSON }}
