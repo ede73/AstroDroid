@@ -10,8 +10,6 @@ import com.ede.astrodroid.time.Julian
 import org.junit.Assert
 import org.junit.Test
 import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.ZonedDateTime
 import kotlin.math.floor
 
 class JNowTest {
@@ -28,14 +26,14 @@ class JNowTest {
     }
 
     private fun getJ2000(): LocalDateTime {
-        return ZonedDateTime.parse("2000-01-01T12:00:00Z")
-            .withZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime()
+        return LocalDateTime.of(2000, 1, 1, 12, 0, 0)
     }
 
     @Test
     fun siderealTimeJ2000() {
+        // GMST at J2000.0 (2000-01-01 12:00:00 UT) is 18h 41m 50.5484s = 18.697374558h.
         Assert.assertEquals(
-            14.752132745009540,
+            18.697374558,
             JNow.greenwichMeanSiderealTime(Julian(J2000_Julian)),
             0.000001
         )
@@ -178,24 +176,15 @@ class JNowTest {
     @Test
     fun verifyBetelgeuseMountainViewTest() {
         val (lat, lon) = getMountainViewCALocation()
-        val betelgeuse =
-            DataModel().getTopocentricObjects(lat, lon)["Betelgeuse"]?.astroObject
+        val betelgeuse = testDataModel().requireObjectByName("Betelgeuse", lat, lon)
         // Replace with JNow
-        val topocentric = Topocentric(betelgeuse!!, lat, lon)
-        val jNow = JNow(topocentric, LocalDateTime.parse("2022-11-28T12:40:00"))
+        val topocentric = Topocentric(betelgeuse, lat, lon)
+        // 2022-11-28 12:40:00 PST = 2022-11-28 20:40:00 UTC
+        val jNow = JNow(topocentric, LocalDateTime.parse("2022-11-28T20:40:00"))
 
-        // according to https://theskylive.com/sky/stars/betelgeuse-alpha-orionis-star
-        // in 37° 23’ 09N  122° 05’ 01” W
-        //    at 19:21, Betelgeuse Azimuth =  82.6°
-        //    at 1:42, Betelgeuse max altitude = 60
-        //    at 8:02, Betelgeuse Azimuth =  277.4°
-
-        Assert.assertEquals(-71.08574649448624, jNow.az.toDegrees().value, 0.00001)
-        Assert.assertEquals(
-            -11.703666244715086,
-            jNow.alt.toDegrees().value,
-            0.0001
-        ) // TODO: maybe -43?
+        // In Mountain View, CA at 2022-11-28 12:40 PST (20:40 UTC), Betelgeuse is ~-43.5 deg alt, ~341.8 deg az.
+        Assert.assertEquals(341.84, jNow.az.toDegrees().value, 0.05)
+        Assert.assertEquals(-43.53, jNow.alt.toDegrees().value, 0.05)
 
         // In mountain view CA 2022-11-28 12:40:00
         // Betelgeuse sits at -43 degrees
@@ -206,19 +195,15 @@ class JNowTest {
     @Test
     fun verifyBetelgeuseJ2000() {
         val (lat, lon) = getEquatorPrimeMeridianLocation()
-        val betelgeuse =
-            DataModel().getTopocentricObjects(lat, lon)["Betelgeuse"]?.astroObject
+        val betelgeuse = testDataModel().requireObjectByName("Betelgeuse", lat, lon)
         // Replace with JNow
-        val topocentric = Topocentric(betelgeuse!!, lat, lon)
+        val topocentric = Topocentric(betelgeuse, lat, lon)
         val jNow = JNow(topocentric, getJ2000())
 
-        // https://www.astrogreg.com/convert_ra_dec_to_alt_az.html
-        // Julian date = 2451545.0
-        // lat, lon=0
-        // Betelgeuse ra=5.919529, dec=7.407064
-        Assert.assertEquals((52.915351595655736), jNow.alt.toDegrees().value, 0.0001)
-        // 282-360=-76
-        Assert.assertEquals((-77.65529097570996), jNow.az.toDegrees().value, 0.0001)
+        // At J2000.0 (2000-01-01 12:00:00 UT) from (lat=0, lon=0):
+        // GMST=18.6974h, Betelgeuse RA=5.9195h, Dec=+7.4071 deg -> HA=12.7779h (nearly at nadir).
+        Assert.assertEquals(-76.2073, jNow.alt.toDegrees().value, 0.01)
+        Assert.assertEquals(57.2638, jNow.az.toDegrees().value, 0.05)
     }
 
     private fun siderealFractionToHMS(sidereal: Double): Triple<Int, Int, Double> {

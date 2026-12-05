@@ -89,7 +89,10 @@ class AstroFragment : Fragment() {
             getHorizonProfile = { (activity as? MainActivity)?.activeHorizonProfile() ?: com.ede.astrodroid.horizon.HorizonProfile.flat() },
             onLabelsChanged = { labels -> labelOverlay.setSkyLabels(labels) },
             onObjectSelected = { selection ->
-                requireActivity().runOnUiThread {
+                // Runs on the GL thread; the fragment may have been detached or already navigated away.
+                activity?.runOnUiThread {
+                    if (_binding == null || !isAdded) return@runOnUiThread
+                    if (findNavController().currentDestination?.id != R.id.FirstFragment) return@runOnUiThread
                     if (selection == null) {
                         Toast.makeText(requireContext(), "No visible object here. Try tapping a bright point or zooming in.", Toast.LENGTH_SHORT).show()
                     } else {
@@ -266,9 +269,11 @@ class AstroFragment : Fragment() {
         binding.textOrientationStatus.text = orientationStatus
     }
 
+    // Called from the GL thread too; requestRender() is thread-safe but the binding may be gone.
     private fun requestLatestFrame() {
+        val view = _binding?.glStarView ?: return
         if (framePendingOrRendering.compareAndSet(false, true)) {
-            binding.glStarView.requestRender()
+            view.requestRender()
         }
     }
 
@@ -284,11 +289,7 @@ class AstroFragment : Fragment() {
     private fun rotateMagneticNorthToTrueNorth(matrix: FloatArray): FloatArray {
         val (latitude, longitude) = (activity as? MainActivity)?.currentObserverLocation()
             ?: (ObserverLocation.FALLBACK_LATITUDE to ObserverLocation.FALLBACK_LONGITUDE)
-        val declination = Math.toRadians(
-            GeomagneticField(
-                latitude.toFloat(), longitude.toFloat(), 0f, System.currentTimeMillis()
-            ).declination.toDouble()
-        ).toFloat()
+        val declination = magneticDeclinationRadians(latitude, longitude)
         val sin = kotlin.math.sin(declination)
         val cos = kotlin.math.cos(declination)
         val corrected = matrix.copyOf()
@@ -301,8 +302,25 @@ class AstroFragment : Fragment() {
         return corrected
     }
 
+    // GeomagneticField is a spherical-harmonic model; recompute only when location changes or hourly.
+    private var cachedDeclinationKey: Triple<Double, Double, Long>? = null
+    private var cachedDeclination = 0f
+
+    private fun magneticDeclinationRadians(latitude: Double, longitude: Double): Float {
+        val hour = System.currentTimeMillis() / 3_600_000L
+        val key = Triple(latitude, longitude, hour)
+        if (key != cachedDeclinationKey) {
+            cachedDeclination = Math.toRadians(
+                GeomagneticField(
+                    latitude.toFloat(), longitude.toFloat(), 0f, System.currentTimeMillis()
+                ).declination.toDouble()
+            ).toFloat()
+            cachedDeclinationKey = key
+        }
+        return cachedDeclination
+    }
+
     override fun onDestroyView() {
-        if (::sensors.isInitialized) sensors.stop(requireContext())
         statusHandler.removeCallbacks(statusRefresh)
         super.onDestroyView()
         _binding = null
@@ -310,6 +328,17 @@ class AstroFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        if (_binding != null) requestLatestFrame()
+        val view = _binding ?: return
+        view.glStarView.onResume()
+        sensors.start(requireContext())
+        framePendingOrRendering.set(false)
+        requestLatestFrame()
+    }
+
+    override fun onPause() {
+        // Release the EGL render thread and stop the 50 Hz sensor while backgrounded.
+        _binding?.glStarView?.onPause()
+        if (::sensors.isInitialized) sensors.stop(requireContext())
+        super.onPause()
     }
 }

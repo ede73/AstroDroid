@@ -14,8 +14,7 @@ abstract class HMSParser(
         // Parse raw input:
         // 05h 25m 07.86325s
         val parser =
-            "^([0-9+-]+)[$hourMarker]? ([0-9.]+)[$minuteMarker]?[ ]?([0-9.]+)?[$secondMarker]?[ ]?(.+)?".toRegex()
-        print(parser.matchEntire(hms).toString())
+            "^([+-]?[0-9]+)[$hourMarker]? ([0-9.]+)[$minuteMarker]?[ ]?([0-9.]+)?[$secondMarker]?[ ]?(.+)?".toRegex()
         val matches = parser.matchEntire(hms)
             ?.destructured
             ?.let { (hour, minute, second, rest) ->

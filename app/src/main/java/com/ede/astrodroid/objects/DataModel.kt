@@ -45,8 +45,12 @@ data class SkyVisual(
 }
 
 /** Loads the compact, source-attributed JSON export bundled in assets. */
-class DataModel(context: Context) {
-    private val objects: List<AstronomicalObject> = loadObjects(context)
+class DataModel(catalogJson: String) {
+    constructor(context: Context) : this(
+        context.assets.open("sky_catalog.json").bufferedReader().use { it.readText() }
+    )
+
+    private val objects: List<AstronomicalObject> = parseObjects(catalogJson)
 
     fun getTopocentricObjects(
         latitude: Latitude,
@@ -80,8 +84,7 @@ class DataModel(context: Context) {
             }.toList()
     }
 
-    private fun loadObjects(context: Context): List<AstronomicalObject> {
-        val json = context.assets.open("sky_catalog.json").bufferedReader().use { it.readText() }
+    private fun parseObjects(json: String): List<AstronomicalObject> {
         val rows = JSONObject(json).getJSONArray("objects")
         return buildList(rows.length()) {
             for (index in 0 until rows.length()) {

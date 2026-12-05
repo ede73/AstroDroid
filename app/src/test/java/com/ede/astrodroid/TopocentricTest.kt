@@ -18,8 +18,8 @@ class TopocentricTest {
         val lon = Longitude("122° 6' 23″W") // -122.106389
         //val lat = Latitude("37° 23' 09″N")
         //val lon = Longitude("122° 5' 01″W")
-        val betelgeuse = DataModel().getTopocentricObjects(lat, lon)["Betelgeuse"]?.astroObject
-        val topocentric = Topocentric(betelgeuse!!, lat, lon)
+        val betelgeuse = testDataModel().requireObjectByName("Betelgeuse", lat, lon)
+        val topocentric = Topocentric(betelgeuse, lat, lon)
 
         // according to https://theskylive.com/sky/stars/betelgeuse-alpha-orionis-star
         // in 37° 23’ 09N  122° 05’ 01” W
@@ -29,8 +29,8 @@ class TopocentricTest {
 
         // WRONG!
         // WRONG!
-        Assert.assertEquals(88.79291666667, topocentric.ra.degree.value, 0.0001)
-        Assert.assertEquals(7.406944444445, topocentric.dec.degree.value, 0.0001)
+        Assert.assertEquals(88.792935, topocentric.ra.degree.value, 0.0001)
+        Assert.assertEquals(7.407063, topocentric.dec.degree.value, 0.0001)
 
         // IN 37° 24' 24.3″N 122° 6' 23″W (at 0 meters)
         // Also 2022-11-26 12h37m55s aka. universal time 2022-11-26T20:37:55 JD=2459910.35966

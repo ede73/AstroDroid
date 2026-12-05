@@ -39,9 +39,16 @@ class LocationRequestor : LocationListener {
 
         val provider = if (fineGranted) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER
         if (locationManager.isProviderEnabled(provider)) {
-            currentLocation = locationManager.getLastKnownLocation(provider)
+            currentLocation = locationManager.getLastKnownLocation(provider) ?: currentLocation
+            // Re-requesting replaces any earlier registration for this listener.
+            locationManager.removeUpdates(this)
             locationManager.requestLocationUpdates(provider, 5000, 5f, this)
         }
+    }
+
+    /** Stops GPS/network updates; call when the owning Activity is destroyed. */
+    fun stop() {
+        if (::locationManager.isInitialized) locationManager.removeUpdates(this)
     }
 
     override fun onLocationChanged(location: Location) {

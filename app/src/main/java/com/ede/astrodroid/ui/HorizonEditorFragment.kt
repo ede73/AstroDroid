@@ -197,6 +197,7 @@ class HorizonEditorFragment : Fragment() {
                 String.format(Locale.US, "True bearing %.1f° · skyline altitude %.1f° · roll %.1f°", heading, phoneAltitude(), roll)
             }
         }
+        sensor.start(requireContext())
     }
 
     private fun phoneAltitude(): Float = pointingAltitude.coerceIn(-10f, 90f)

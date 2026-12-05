@@ -14,7 +14,8 @@ class NewSensorListener(
 ) : CommonSensorListener() {
     private var lastStatus: String? = null
 
-    init {
+    /** Registers for fused rotation updates; pair every call with [stop]. */
+    fun start(context: Context) {
         val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
         val rotationVector = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
         if (rotationVector == null) {

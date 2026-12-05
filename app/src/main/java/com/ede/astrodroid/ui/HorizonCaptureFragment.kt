@@ -12,8 +12,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.camera.camera2.interop.Camera2CameraInfo
-import androidx.camera.camera2.interop.ExperimentalCamera2Interop
+import androidx.camera.camera2.interop.cameraCharacteristics
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
@@ -98,7 +97,7 @@ class HorizonCaptureFragment : Fragment() {
         magneticDeclination = GeomagneticField(
             location.first.toFloat(), location.second.toFloat(), 0f, System.currentTimeMillis()
         ).declination
-        sensors = NewSensorListener(requireContext()) { matrix, _, _, phoneRoll -> onOrientation(matrix, phoneRoll) }
+        sensors = NewSensorListener(requireContext()) { matrix, _, _, phoneRoll -> onOrientation(matrix, phoneRoll) }.also { it.start(requireContext()) }
         (activity as? MainActivity)?.horizonProfiles?.active()?.adjustedPoints()?.let(binding.cameraOverlay::setReferenceHorizon)
         binding.startCapture.setOnClickListener { toggleCapture() }
         binding.finishCapture.setOnClickListener { finishCapture() }
@@ -136,12 +135,11 @@ class HorizonCaptureFragment : Fragment() {
         }, ContextCompat.getMainExecutor(requireContext()))
     }
 
-    @OptIn(ExperimentalCamera2Interop::class)
     private fun calculateHorizontalFov(cameraInfo: androidx.camera.core.CameraInfo): Float = runCatching {
-        val info = Camera2CameraInfo.from(cameraInfo)
-        val physicalSize: SizeF? = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
-        val focalLengths = info.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)
-        val orientation = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_ORIENTATION) ?: 0
+        val characteristics = cameraInfo.cameraCharacteristics
+        val physicalSize: SizeF? = characteristics.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
+        val focalLengths = characteristics.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)
+        val orientation = characteristics.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 0
         val size = physicalSize ?: return@runCatching 65f
         val focalLength = focalLengths?.minOrNull() ?: return@runCatching 65f
         val horizontalSensorSize = if (orientation % 180 == 90) size.height else size.width
@@ -294,7 +292,7 @@ class HorizonCaptureFragment : Fragment() {
         photoSequence += 1
         val file = File(sessionDirectory, "horizon-%03d.jpg".format(photoSequence))
         val options = ImageCapture.OutputFileOptions.Builder(file).build()
-        imageCapture.takePicture(options, cameraExecutor, object : ImageCapture.OnImageSavedCallback {
+        imageCapture.takePicture(options, ContextCompat.getMainExecutor(requireContext()), object : ImageCapture.OnImageSavedCallback {
             override fun onImageSaved(output: ImageCapture.OutputFileResults) {
                 activity?.runOnUiThread {
                     if (_binding != null) {
